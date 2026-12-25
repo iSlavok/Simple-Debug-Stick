@@ -47,5 +47,9 @@ jobs:
           fail_on_unmatched_files: true
           generate_release_notes: true
 
+      # Set the repository variable MODRINTH_ENABLED to anything but "true" to release on
+      # GitHub only.
       - run: ./gradlew publishMods --stacktrace
+        if: ${{ vars.MODRINTH_ENABLED == 'true' }}
       - run: ./gradlew -p plugin publishMods --stacktrace
+        if: ${{ vars.MODRINTH_ENABLED == 'true' }}
