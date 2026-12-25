@@ -9,11 +9,15 @@ import net.fabricmc.loader.api.FabricLoader
 //? if >=1.22 {
 /*import net.minecraft.world.level.block.Block
 import net.minecraft.core.registries.BuiltInRegistries
-*///?} elif >=1.19 {
+*///?} elif >=1.19.3 {
 import net.minecraft.block.Block
 import net.minecraft.registry.Registries
-//?} else {
+//?} elif >=1.18.2 {
 /*import net.minecraft.block.Block
+import net.minecraft.util.registry.Registry
+*///?} else {
+/*import net.minecraft.block.Block
+import net.minecraft.tag.BlockTags
 import net.minecraft.util.registry.Registry
 *///?}
 import online.slavok.stick.SimpleDebugStick.LOGGER
@@ -84,7 +88,7 @@ object Config {
 
     // DataResult.getOrThrow() is no-arg since 1.20.5 (DataFixerUpper 8); before that
     // it took (allowPartial, onError).
-    private fun <T> DataResult<T>.orThrow(): T =
+    private fun <T : Any> DataResult<T>.orThrow(): T =
         //? if >=1.20.5 {
         getOrThrow()
         //?} else {
@@ -138,27 +142,25 @@ object Config {
 
     // -------------------------------------------------------------------------
 
-    // The registry holder moved from net.minecraft.util.registry.Registry to
-    // net.minecraft.registry.Registries in 1.19.3, and the value-keyed getEntry(T)
-    // overload (used for streamTags) only exists on the newer holder.
+    // `Registry` moved to `net.minecraft.registry.Registries` in 1.19.3.
     private fun idOf(block: Block): String =
         //? if >=1.22 {
         /*BuiltInRegistries.BLOCK.getKey(block).toString()
-        *///?} elif >=1.19 {
+        *///?} elif >=1.19.3 {
         Registries.BLOCK.getId(block).toString()
         //?} else {
         /*Registry.BLOCK.getId(block).toString()
         *///?}
 
+    // Every block carries its own registry entry since 1.18.2; before that tags were
+    // looked up in the tag group.
+    @Suppress("DEPRECATION")
     private fun tagIdsOf(block: Block): List<String> =
         //? if >=1.22 {
         /*block.builtInRegistryHolder().tags().toList().map { it.location().toString() }
-        *///?} elif >=1.19 {
-        Registries.BLOCK.getEntry(block).streamTags().toList().map { it.id.toString() }
+        *///?} elif >=1.18.2 {
+        block.registryEntry.streamTags().toList().map { it.id.toString() }
         //?} else {
-        /*Registry.BLOCK.getKey(block)
-            .flatMap { Registry.BLOCK.getEntry(it) }
-            .map { entry -> entry.streamTags().map { it.id.toString() }.toList() }
-            .orElse(emptyList())
+        /*BlockTags.getTagGroup().getTagsFor(block).map { it.toString() }
         *///?}
 }
