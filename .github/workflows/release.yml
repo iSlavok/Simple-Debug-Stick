@@ -1,11 +1,9 @@
-# Publishes a GitHub Release when a `v*` tag is pushed: builds every Minecraft version
-# node and attaches all jars. Modrinth publish is wired but dormant until modrinth_id
-# and the MODRINTH_TOKEN secret are set.
 name: release
+# Only a tag releases: v1.2.3 publishes 1.2.3. There is no manual trigger, because without a
+# tag it would publish the development version from gradle.properties.
 on:
   push:
     tags: ["v*"]
-  workflow_dispatch:
 
 permissions:
   contents: write
@@ -13,38 +11,35 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
+    env:
+      MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
     steps:
       - uses: actions/checkout@v4
-      # JDK 25 so the unobfuscated 26.x nodes are registered and included.
+      # The last version listed becomes the default JDK. It has to be 25: the Gradle daemon
+      # is pinned to it and the 26.x versions cannot be built with anything older.
       - uses: actions/setup-java@v4
         with:
-          java-version: 25
+          java-version: |
+            17
+            21
+            25
           distribution: temurin
       - uses: gradle/actions/setup-gradle@v4
 
-      # Version comes from the tag (v1.0.2 -> 1.0.2), overriding both the mod's and the
-      # plugin's version. workflow_dispatch has no tag, so fall back to the defaults.
-      - name: Resolve version from tag
-        id: ver
+      # Gradle reads these as -Pmod_version / -Pplugin_version in every step below.
+      - name: Take the version from the tag
         run: |
-          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
-            V="${GITHUB_REF_NAME#v}"
-            echo "arg=-Pmod_version=$V -Pplugin_version=$V" >> "$GITHUB_OUTPUT"
-          else
-            echo "arg=" >> "$GITHUB_OUTPUT"
-          fi
+          echo "ORG_GRADLE_PROJECT_mod_version=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+          echo "ORG_GRADLE_PROJECT_plugin_version=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
 
-      - run: ./gradlew assemble ${{ steps.ver.outputs.arg }} --stacktrace   # jars only, no gametest boot
-      # The server plugin is a standalone build, not part of the mod version grid.
-      - name: Build plugin
-        run: ./gradlew -p plugin assemble ${{ steps.ver.outputs.arg }} --stacktrace
+      # Builds the jars and tries them on real servers. Nothing is published if it fails.
+      - run: scripts/check.sh --smoke
 
-      # softprops has no exclude patterns -> stage only the loadable jars.
+      # softprops has no exclude patterns -> stage only the loadable (non-sources) jars.
       - name: Collect release jars
         run: |
-          mkdir -p release-jars
-          find versions -path '*/build/libs/*.jar' ! -name '*-sources.jar' -exec cp {} release-jars/ \;
-          find plugin/build/libs -name '*.jar' ! -name '*-sources.jar' -exec cp {} release-jars/ \;
+          mkdir release-jars
+          find versions plugin -path '*/build/libs/*.jar' ! -name '*-sources.jar' -exec cp {} release-jars/ \;
           ls -la release-jars
       - uses: softprops/action-gh-release@v2
         with:
@@ -52,17 +47,5 @@ jobs:
           fail_on_unmatched_files: true
           generate_release_notes: true
 
-      # Both go to the same Modrinth project (mod jars under fabric/quilt, plugin jar under
-      # bukkit/spigot/paper/purpur/folia). Gated behind a repo variable so a tag without the
-      # token/project set up still produces a GitHub release without failing.
-      - name: Publish mod to Modrinth
-        if: ${{ vars.MODRINTH_ENABLED == 'true' }}
-        env:
-          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
-        run: ./gradlew publishMods ${{ steps.ver.outputs.arg }} --stacktrace
-
-      - name: Publish plugin to Modrinth
-        if: ${{ vars.MODRINTH_ENABLED == 'true' }}
-        env:
-          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
-        run: ./gradlew -p plugin publishMods ${{ steps.ver.outputs.arg }} --stacktrace
+      - run: ./gradlew publishMods --stacktrace
+      - run: ./gradlew -p plugin publishMods --stacktrace
