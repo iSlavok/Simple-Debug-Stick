@@ -8,6 +8,7 @@ import online.slavok.stick.state.StateProperty
 import org.bukkit.Material
 import org.bukkit.block.Block
 import org.bukkit.entity.Player
+import org.bukkit.event.entity.EntityChangeBlockEvent
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
@@ -44,6 +45,11 @@ class DebugStickHandler(private val config: ConfigManager) {
             val property = properties.firstOrNull { it.name == perBlock[material] } ?: properties.first()
             val value = nextAllowedValue(material, property, inverse) ?: return
             property.set(value)
+            // Region and logging plugins watch this event; a click alone does not tell them
+            // that a block is about to change.
+            val change = EntityChangeBlockEvent(player, block, data)
+            player.server.pluginManager.callEvent(change)
+            if (change.isCancelled) return
             block.blockData = data // region-local on Folia: the clicked block is in the caller's region
             actionBar(player, "item.minecraft.debug_stick.update", property.name, value)
         } else {

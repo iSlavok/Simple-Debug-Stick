@@ -58,6 +58,18 @@ class RuleMatcherTest {
         tags: () -> List<String> = noTags,
     ) = RuleMatcher.isPropertyValueAllowed(cfg, id, property, value, tags)
 
+    // --- shipped defaults ----------------------------------------------------
+
+    @Test
+    fun `by default only an end portal frame keeps its facing`() {
+        val cfg = StickConfig.default()
+        assertFalse(propertyAllowed(cfg, id = "minecraft:end_portal_frame", property = "facing"))
+        assertFalse(valueAllowed(cfg, id = "minecraft:end_portal_frame", property = "facing", value = "north"))
+        assertTrue(blockAllowed(cfg, id = "minecraft:furnace", properties = listOf("facing", "lit")))
+        assertTrue(propertyAllowed(cfg, id = "minecraft:furnace", property = "facing"))
+        assertTrue(valueAllowed(cfg, id = "minecraft:furnace", property = "facing", value = "north"))
+    }
+
     // --- block level ---------------------------------------------------------
 
     @Test
