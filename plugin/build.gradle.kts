@@ -66,6 +66,7 @@ tasks.processResources {
 
 tasks.shadowJar {
     archiveClassifier.set("")
+    from(rootDir.resolve("../LICENSE")) { rename { "LICENSE_simple-debug-stick-plugin" } }
     // Relocate Gson so a server (or another plugin) shipping a different Gson can't
     // clash. kotlin-stdlib is bundled but not relocated — Paper isolates each plugin in
     // its own classloader.
