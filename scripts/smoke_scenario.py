@@ -13,11 +13,16 @@ from pathlib import Path
 
 AT = (0, -60, 2)
 
-# A stand-in for a region protection plugin and a permissions plugin (Paper only).
+# A stand-in for a region protection plugin and a permissions plugin (Paper only). It also
+# puts the ingredients into a real smithing table and reports what comes out.
 GUARD = """
 package smoke;
 
+import org.bukkit.Material;
 import org.bukkit.block.Block;
+import org.bukkit.command.Command;
+import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -25,11 +30,29 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityChangeBlockEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 
 public final class Guard extends JavaPlugin implements Listener {
     @Override public void onEnable() {
         getServer().getPluginManager().registerEvents(this, this);
+    }
+
+    @Override public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        Player player = getServer().getPlayerExact(args[0]);
+        Inventory table = player.openSmithingTable(null, true).getTopInventory();
+        String[] inputs = {"NETHERITE_UPGRADE_SMITHING_TEMPLATE", "STICK", "NETHERITE_INGOT"};
+        for (int slot = 0; slot < inputs.length; slot++) {
+            table.setItem(slot, new ItemStack(Material.valueOf(inputs[slot])));
+        }
+        getServer().getScheduler().runTaskLater(this, () -> {
+            ItemStack result = table.getItem(3);
+            getLogger().info("smithing result: " + (result == null ? "nothing" : result.getType().name()));
+            table.clear();
+            player.closeInventory();
+        }, 5L);
+        return true;
     }
 
     @EventHandler public void join(PlayerJoinEvent event) {
@@ -67,7 +90,8 @@ def prepare(folder, platform, version):
                        check=True)
         with zipfile.ZipFile(folder / "plugins" / "guard.jar", "w") as jar:
             jar.write(Path(tmp, "smoke", "Guard.class"), "smoke/Guard.class")
-            jar.writestr("plugin.yml", "name: Guard\nversion: '1'\nmain: smoke.Guard\napi-version: '1.18'\n")
+            jar.writestr("plugin.yml", "name: Guard\nversion: '1'\nmain: smoke.Guard\napi-version: '1.18'\n"
+                                       "commands:\n  smithtest: {}\n")
 
 
 def scenario(ctx):
@@ -115,11 +139,17 @@ def scenario(ctx):
     player = join("Sticker")
     ctx.command("fill -3 -60 2 3 -59 3 minecraft:air")
 
-    # The smithing recipe loaded (the plugin only has one from 1.20).
-    if not paper or ctx.key >= (1, 20):
-        recipe = "simpledebugstick" if paper else "simple-debug-stick"
-        output = "\n".join(ctx.command(f"recipe give Sticker {recipe}:debug_stick_smithing"))
+    # The smithing recipe works (the plugin only has one from 1.20). Paper 26.4 looks recipes
+    # given by command up in a registry that plugin recipes are not part of, so the plugin is
+    # asked through an actual smithing table.
+    if not paper:
+        output = "\n".join(ctx.command("recipe give Sticker simple-debug-stick:debug_stick_smithing"))
         ctx.check("Unlocked" in output, f"the smithing recipe exists: {output}")
+    elif ctx.key >= (1, 20):
+        start = len(ctx.lines)
+        ctx.command("smithtest Sticker")
+        line = ctx.lines[ctx.wait_for(r"smithing result: ", start=start)]
+        ctx.check(line.endswith("DEBUG_STICK"), f"a smithing table makes the stick: {line}")
 
     # A punch selects a property, a right-click changes its value.
     stick()
