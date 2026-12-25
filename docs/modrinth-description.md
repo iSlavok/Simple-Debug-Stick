@@ -5,12 +5,13 @@
 The vanilla debug stick is a creative-only, operator-only tool. Simple Debug Stick makes it
 **craftable in survival** and puts the server operator in control: a single config file
 decides which blocks, which properties, and even which *values* a normal player may edit.
-Operators and creative players keep the unrestricted vanilla item.
+Only operators in creative mode keep the unrestricted vanilla item; adventure players cannot
+edit at all.
 
 One project, two ways to run it:
 
-- **Fabric / Quilt mod** — Minecraft **1.18 → 26.2** (every version, no gaps).
-- **Server plugin** — one jar for **Bukkit / Spigot / Paper / Purpur / Folia**, Minecraft **1.16+**.
+- **Fabric / Quilt mod** — Minecraft **1.18 → 26.4.1** (every version, no gaps).
+- **Server plugin** — one jar for **Bukkit / Spigot / Paper / Purpur / Folia**, Minecraft **1.18+**.
 
 Both read the **same** `SimpleDebugStick.json` and apply the same rules, so a mod world and
 a plugin server behave identically.
@@ -24,7 +25,7 @@ a plugin server behave identically.
   it's a plain stick + netherite ingot). A deliberate late-game gate, not a day-one tool.
 - 🛡️ **Safe by default.** Ships in blacklist mode: everything is editable *except* the
   properties that let a debug stick dupe items, dupe blocks or break progression — fill
-  levels, ages, egg/hatch counts, trial-spawner / vault state, end-portal eyes, waterlogging…
+  levels, ages, egg/hatch counts, trial-spawner / vault state, end-portal eyes and frames, waterlogging…
 - 🎛️ **Rules at three levels.** Per block, per block tag, or per property globally — with an
   allow-list or a blacklist. A deny always beats an allow of the same specificity.
 - 🖱️ **Punch to select, right-click to change.** Vanilla ties property selection to *breaking*
@@ -60,7 +61,7 @@ Config file: `config/SimpleDebugStick.json` (mod) or `plugins/SimpleDebugStick/S
 {
   "allowed": { "blocks": [], "properties": {}, "tags": [] },
   "forbidden": {
-    "blocks": [],
+    "blocks": [{ "id": "end_portal_frame", "properties": { "facing": ["all"] } }],
     "properties": {
       "honey_level": ["all"], "level": ["all"], "age": ["all"], "bites": ["all"],
       "charges": ["all"], "eggs": ["all"], "hatch": ["all"], "ominous": ["all"],
@@ -72,6 +73,9 @@ Config file: `config/SimpleDebugStick.json` (mod) or `plugins/SimpleDebugStick/S
   "whitelist": false
 }
 ```
+
+Updating from 1.0.0? Your config is not rewritten: remove `"facing": ["end_portal_frame"]`
+from `forbidden.properties` (it did nothing) and add the `end_portal_frame` entry above.
 
 Prefer an **allow-list** (only named blocks editable)? Set `"whitelist": true` and list
 blocks/tags under `allowed`, e.g. `{ "id": "slabs", "properties": { "type": ["top", "bottom"] } }`.
