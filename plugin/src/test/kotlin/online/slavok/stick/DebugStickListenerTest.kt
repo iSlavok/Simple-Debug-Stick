@@ -3,6 +3,7 @@ package online.slavok.stick
 import org.bukkit.GameMode
 import org.bukkit.Material
 import org.bukkit.block.Block
+import org.bukkit.event.Event
 import org.bukkit.entity.Player
 import org.bukkit.event.block.Action
 import org.bukkit.event.player.PlayerInteractEvent
@@ -65,6 +66,32 @@ class DebugStickListenerTest {
         val (event, player) = interactEvent(GameMode.SURVIVAL, bypass = false, use = true)
         DebugStickListener(handler).onInteract(event)
         verify(handler).handle(eq(player), any(), eq(true), eq(false))
+    }
+
+    private fun assertIgnored(event: PlayerInteractEvent, handler: DebugStickHandler) {
+        DebugStickListener(handler).onInteract(event)
+        verify(handler, never()).handle(any(), any(), any(), any())
+        verify(event, never()).isCancelled = true
+    }
+
+    @Test
+    fun `adventure player changes nothing`() {
+        val (event, _) = interactEvent(GameMode.ADVENTURE, bypass = false, use = true)
+        assertIgnored(event, mock())
+    }
+
+    @Test
+    fun `a click whose block use was denied is left alone`() {
+        val (event, _) = interactEvent(GameMode.SURVIVAL, bypass = false, use = true)
+        whenever(event.useInteractedBlock()).thenReturn(Event.Result.DENY)
+        assertIgnored(event, mock())
+    }
+
+    @Test
+    fun `a click whose item use was denied is left alone`() {
+        val (event, _) = interactEvent(GameMode.SURVIVAL, bypass = false, use = true)
+        whenever(event.useItemInHand()).thenReturn(Event.Result.DENY)
+        assertIgnored(event, mock())
     }
 
     @Test

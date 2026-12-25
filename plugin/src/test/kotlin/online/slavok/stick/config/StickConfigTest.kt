@@ -15,6 +15,19 @@ class StickConfigTest {
         StickConfig.fromJson(gson, JsonParser.parseString(json))
 
     @Test
+    fun `by default only an end portal frame keeps its facing`() {
+        val cfg = StickConfig.default()
+        fun facing(block: String, value: String) =
+            RuleMatcher.isPropertyValueAllowed(cfg, block, "facing", value) { emptyList() }
+
+        val frame = "minecraft:end_portal_frame"
+        assertFalse(RuleMatcher.isPropertyAllowed(cfg, "facing", frame) { emptyList() })
+        assertFalse(facing(frame, "north"))
+        assertTrue(RuleMatcher.isPropertyAllowed(cfg, "facing", "minecraft:furnace") { emptyList() })
+        assertTrue(facing("minecraft:furnace", "north"))
+    }
+
+    @Test
     fun `parses the full schema`() {
         val cfg = parse(
             """
