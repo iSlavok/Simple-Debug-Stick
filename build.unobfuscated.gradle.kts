@@ -153,12 +153,17 @@ publishMods {
     version.set(project.version.toString())
     type.set(me.modmuss50.mpp.ReleaseType.STABLE)
     modLoaders.add("fabric")
-    modLoaders.add("quilt")
+    // Quilt Loader has no build for 26.4 yet.
+    val quilt = mcVersion != "26.4.1"
+    if (quilt) modLoaders.add("quilt")
     changelog.set("See https://github.com/iSlavok/Simple-Debug-Stick/releases")
-    displayName.set("Simple Debug Stick ${property("mod_version")} (Fabric/Quilt, MC $mcVersion)")
+    displayName.set("Simple Debug Stick ${property("mod_version")} (${if (quilt) "Fabric/Quilt" else "Fabric"}, MC $mcVersion)")
     modrinth {
         projectId.set(providers.gradleProperty("modrinth_id"))
         accessToken.set(providers.environmentVariable("MODRINTH_TOKEN"))
+        // Modrinth guesses when this is missing, and rejects projects over it. Server-side only;
+        // players can join without the mod.
+        environment.set(SERVER_ONLY)
         minecraftVersions.addAll(u.gameVersions)
         requires("fabric-api")
         requires("fabric-language-kotlin")

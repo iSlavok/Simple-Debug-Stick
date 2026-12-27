@@ -117,6 +117,9 @@ publishMods {
     modrinth {
         projectId.set(providers.gradleProperty("modrinth_id"))
         accessToken.set(providers.environmentVariable("MODRINTH_TOKEN"))
+        // Modrinth guesses when this is missing, and rejects projects over it. Server-side only;
+        // players can join without the mod.
+        environment.set(SERVER_ONLY)
         // Stable Bukkit API — one jar spans the range (our plugin.yml api-version is 1.18).
         minecraftVersionRange {
             start = "1.18"
