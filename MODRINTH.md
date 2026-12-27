@@ -10,8 +10,8 @@ edit at all.
 
 One project, two ways to run it:
 
-- **Fabric / Quilt mod** — Minecraft **1.18 – 26.4.1** (every version, no gaps; Quilt has no build for 26.4 yet).
-- **Server plugin** — one jar for **Bukkit / Spigot / Paper / Purpur / Folia**, Minecraft **1.18 – 26.4.1**.
+- **Fabric / Quilt mod**
+- **Server plugin**
 
 Both read the **same** `SimpleDebugStick.json` and apply the same rules. The mod can edit every
 block property; the plugin edits the common ones (stairs, slabs, walls, fences, panes, facing,
