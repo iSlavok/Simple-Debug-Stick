@@ -1,7 +1,7 @@
 name: SimpleDebugStick
 version: '${version}'
 main: online.slavok.stick.SimpleDebugStickPlugin
-api-version: '1.16'
+api-version: '1.18'
 folia-supported: true
 author: iSlavok
 description: Give the debug stick to survival players, filtered to the block states you allow.

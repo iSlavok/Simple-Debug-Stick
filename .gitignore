@@ -45,3 +45,7 @@ build/
 
 /config/
 /logs/
+
+# Byte-compiled helper scripts under scripts/
+__pycache__/
+*.pyc

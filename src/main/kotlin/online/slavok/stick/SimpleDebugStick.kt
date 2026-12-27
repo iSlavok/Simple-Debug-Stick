@@ -4,10 +4,12 @@ import net.fabricmc.api.ModInitializer
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents
 //? if >=1.22 {
-/*import net.minecraft.world.item.Items
+/*import net.minecraft.server.level.ServerPlayer
+import net.minecraft.world.item.Items
 import net.minecraft.world.InteractionResult
 *///?} else {
 import net.minecraft.item.Items
+import net.minecraft.server.network.ServerPlayerEntity
 import net.minecraft.util.ActionResult
 //?}
 import online.slavok.stick.config.Config
@@ -24,18 +26,17 @@ object SimpleDebugStick : ModInitializer {
     /**
      * Vanilla ties the debug stick's "select next property" action to *breaking* a
      * block, which a survival player never manages in a single click. We re-trigger it
-     * from a punch instead — but [AttackBlockCallback] fires every tick while the
-     * button is held, so an unguarded punch would cycle properties 20 times a second.
+     * from a punch instead, at most this often.
      */
-    private const val ATTACK_COOLDOWN_TICKS = 5L
+    private const val ATTACK_COOLDOWN_MS = 250L
 
     /**
-     * World tick of the last accepted punch, per player. Upstream stamped this onto the
+     * Time of the last accepted punch, per player. Upstream stamped this onto the
      * stack's `custom_data` component, which stopped debug sticks from stacking and
      * re-synced the item to the client several times a second. Only ever touched from
-     * the server thread — the callback below returns early on the client.
+     * the server thread - the callback below returns early on the client.
      */
-    private val lastAttackTick = HashMap<UUID, Long>()
+    private val lastAttack = HashMap<UUID, Long>()
 
     override fun onInitialize() {
         Config.loadOrCreate()
@@ -43,8 +44,10 @@ object SimpleDebugStick : ModInitializer {
         AttackBlockCallback.EVENT.register { player, world, hand, pos, _ ->
             //? if >=1.22 {
             /*val pass = InteractionResult.PASS
+            val handled = InteractionResult.FAIL
             *///?} else {
             val pass = ActionResult.PASS
+            val handled = ActionResult.FAIL
             //?}
 
             // The callback runs before vanilla's spectator check, and creative players
@@ -61,40 +64,54 @@ object SimpleDebugStick : ModInitializer {
             //? if >=1.22 {
             /*val stack = player.getItemInHand(hand)
             if (!stack.`is`(Items.DEBUG_STICK)) return@register pass
-            val now = world.gameTime
+            val serverPlayer = player as ServerPlayer
+            // Adventure mode: vanilla refuses the punch unless the stick carries
+            // `can_break` for this block. This callback runs before that check.
+            if (serverPlayer.blockActionRestricted(world, pos, serverPlayer.gameMode.gameModeForPlayer)) {
+                return@register pass
+            }
             val pid = player.getUUID()
             *///?} else {
             val stack = player.getStackInHand(hand)
             if (!stack.isOf(Items.DEBUG_STICK)) return@register pass
-            val now = world.time
+            val serverPlayer = player as ServerPlayerEntity
+            // Adventure mode: vanilla refuses the punch unless the stick may break this
+            // block. This callback runs before that check.
+            if (serverPlayer.isBlockBreakingRestricted(world, pos, serverPlayer.interactionManager.gameMode)) {
+                return@register pass
+            }
             val pid = player.uuid
             //?}
 
-            val last = lastAttackTick[pid]
-            if (last != null && now < last + ATTACK_COOLDOWN_TICKS) {
-                return@register pass
+            // From here the punch is ours. Letting vanilla carry on would call canMine a
+            // second time on blocks that break instantly (repeaters, redstone wire, ...)
+            // and skip past the property just selected.
+            val now = System.currentTimeMillis()
+            val last = lastAttack[pid]
+            if (last != null && now < last + ATTACK_COOLDOWN_MS) {
+                return@register handled
             }
-            lastAttackTick[pid] = now
+            lastAttack[pid] = now
 
             // The debug stick's property-cycling logic runs server-side inside canMine /
             // canDestroyBlock; DebugStickMixin filters what it may touch via the config.
-            // The ItemStack parameter was added in 1.21.2; the method was renamed to
+            // The ItemStack parameter was added in 1.21.5; the method was renamed to
             // canDestroyBlock in 26.
             //? if >=1.22 {
             /*stack.item.canDestroyBlock(stack, world.getBlockState(pos), world, pos, player)
-            *///?} elif >=1.21.2 {
+            *///?} elif >=1.21.5 {
             stack.item.canMine(stack, world.getBlockState(pos), world, pos, player)
             //?} else {
             /*stack.item.canMine(world.getBlockState(pos), world, pos, player)
             *///?}
-            pass
+            handled
         }
 
         ServerPlayConnectionEvents.DISCONNECT.register { handler, _ ->
             //? if >=1.22 {
-            /*lastAttackTick.remove(handler.player.getUUID())
+            /*lastAttack.remove(handler.player.getUUID())
             *///?} else {
-            lastAttackTick.remove(handler.player.uuid)
+            lastAttack.remove(handler.player.uuid)
             //?}
         }
 

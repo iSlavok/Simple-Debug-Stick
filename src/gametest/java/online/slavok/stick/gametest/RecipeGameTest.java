@@ -1,7 +1,7 @@
 package online.slavok.stick.gametest;
 
 import online.slavok.stick.SimpleDebugStick;
-//? if >=1.21.2 {
+//? if >=1.21.5 {
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 //?} else {
 /*import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
@@ -34,13 +34,13 @@ import net.minecraft.util.Identifier;
  * <p>Only the GameTest harness (interface / annotation / context type / finish call) is
  * branched per version; the body touches only stable registry API.
  */
-//? if >=1.21.2 {
+//? if >=1.21.5 {
 public class RecipeGameTest {
 //?} else {
 /*public class RecipeGameTest implements FabricGameTest {*/
 //?}
 
-    //? if >=1.21.2 {
+    //? if >=1.21.5 {
     @GameTest
     //?} elif >=1.19 {
     /*@GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)*/

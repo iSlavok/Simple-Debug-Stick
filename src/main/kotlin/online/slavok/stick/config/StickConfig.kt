@@ -123,7 +123,8 @@ data class StickConfig(
         fun default(): StickConfig = StickConfig(
             allowed = Rules(emptyList(), emptyMap(), emptyList()),
             forbidden = Rules(
-                blocks = emptyList(),
+                // Turning an end portal frame breaks strongholds; "facing" stays free elsewhere.
+                blocks = listOf(Entry("end_portal_frame", mapOf("facing" to listOf(ALL)))),
                 properties = mapOf(
                     "honey_level" to listOf(ALL),
                     "level" to listOf(ALL),
@@ -135,7 +136,6 @@ data class StickConfig(
                     "ominous" to listOf(ALL),
                     "trial_spawner_state" to listOf(ALL),
                     "vault_state" to listOf(ALL),
-                    "facing" to listOf("end_portal_frame"),
                     "eye" to listOf(ALL),
                     "flower_amount" to listOf(ALL),
                     "waterlogged" to listOf(ALL),
