@@ -5,16 +5,17 @@
 The vanilla debug stick is a creative-only, operator-only tool. Simple Debug Stick makes it
 **craftable in survival** and puts the server operator in control: a single config file
 decides which blocks, which properties, and even which *values* a normal player may edit.
-Only operators in creative mode keep the unrestricted vanilla item; adventure players cannot
+Only an operator in creative mode keeps the unrestricted vanilla item; adventure players cannot
 edit at all.
 
 One project, two ways to run it:
 
-- **Fabric / Quilt mod** — Minecraft **1.18 → 26.4.1** (every version, no gaps).
-- **Server plugin** — one jar for **Bukkit / Spigot / Paper / Purpur / Folia**, Minecraft **1.18+**.
+- **Fabric / Quilt mod** — Minecraft **1.18 – 26.4.1** (every version, no gaps; Quilt has no build for 26.4 yet).
+- **Server plugin** — one jar for **Bukkit / Spigot / Paper / Purpur / Folia**, Minecraft **1.18 – 26.4.1**.
 
-Both read the **same** `SimpleDebugStick.json` and apply the same rules, so a mod world and
-a plugin server behave identically.
+Both read the **same** `SimpleDebugStick.json` and apply the same rules. The mod can edit every
+block property; the plugin edits the common ones (stairs, slabs, walls, fences, panes, facing,
+powered, open and so on). The plugin also respects protection plugins.
 
 ---
 
@@ -48,7 +49,7 @@ At a **smithing table**:
 | Addition | Netherite Ingot |
 | **Result** | **Debug Stick** |
 
-On the plugin you can also use `/simpledebugstick give`.
+On the plugin the recipe needs Minecraft 1.20 or newer. You can also use `/simpledebugstick give`.
 
 ---
 
